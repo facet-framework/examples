@@ -1,3 +1,4 @@
+import { quoteCheckout, type CheckoutQuote } from "./checkout/quote.ts";
 import { createServer } from "node:http";
 import { requestRefund } from "./orders/refund.ts";
 import { addItem, type Cart, emptyCart } from "./checkout/cart.ts";
@@ -12,6 +13,7 @@ let customer: Customer = {
   billingAddress: { name: "Ada", street: "Old Street 1", postalCode: "10115", city: "Berlin", country: "DE" },
 };
 let cart: Cart = emptyCart();
+let pendingQuote: CheckoutQuote | undefined;
 const orders = new Map<string, Order>();
 
 type Handler = (body: any) => unknown;
@@ -20,9 +22,25 @@ const routes: Record<string, Handler> = {
   "POST /cart/items": (body) => (cart = addItem(cart, body)),
   "POST /cart/code": (body) => (cart = redeemDiscountCode(cart, String(body.code))),
   "PUT /customer/address": (body: Address) => (customer = changeBillingAddress(customer, body)),
-  "POST /orders": () => {
-    const order = placeOrder(cart, customer);
+"POST /checkout/quote": () => {
+    const freeShippingEnabled = process.env.CHECKOUT_FREE_SHIPPING !== "false";
+    const quote = quoteCheckout(cart, freeShippingEnabled);
+    pendingQuote = quote;
+    return {
+      id: quote.id,
+      subtotalCents: quote.subtotalCents,
+      shippingCents: quote.shippingCents,
+      totalCents: quote.totalCents,
+    };
+  },
+  "POST /orders": (body) => {
+    const quote = pendingQuote;
+    if (!quote || quote.cart !== cart || quote.id !== body?.quoteId) {
+      throw new ShopError("E4001");
+    }
+    const order = placeOrder(quote, customer);
     orders.set(order.id, order);
+    pendingQuote = undefined;
     cart = emptyCart();
     return order;
   },

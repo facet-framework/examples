@@ -25,3 +25,7 @@ cd examples
 `main` holds every example without FACET. Each guide that builds on an example has a branch
 `guide/<guide>` with the state at the end of that guide. Start from the branch the guide names,
 or compare your result with its end state. The example's own README lists its guides.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Copy any part of the examples into your own projects.

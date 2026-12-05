@@ -1,10 +1,11 @@
-export type ErrorCode = "E2001" | "E2002" | "E2003" | "E2004" | "E3001";
+export type ErrorCode = "E2001" | "E2002" | "E2003" | "E2004" | "E3001" | "E4001";
 
 const messages: Record<ErrorCode, string> = {
   E2001: "Unknown discount code",
   E2002: "Discount code has expired",
   E2003: "Order value is below the code's minimum",
   E2004: "Only one discount code per order",
+  E4001: "Confirm the current checkout quote",
   E3001: "Refund window has closed",
 };
 
